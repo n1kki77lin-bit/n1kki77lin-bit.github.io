@@ -21,12 +21,15 @@
 <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴你在艺术厅后台生成的密钥">
 <small>密钥仅在当前页面内存中使用。不会写入 GitHub、浏览器存储或导出文件。不要分享请求头截图。</small>
 <label for="scope">下载范围</label><select id="scope"></select>
+<label><input id="fromSelected" type="checkbox" disabled> 从所选府开始，按府代码顺序下载该府及之后所有府</label>
+<small id="scopeHint"></small>
 <div class="checks"><div><label for="size">每页记录数</label><select id="size"><option value="10">10（官方默认）</option><option value="25">25（先测试）</option><option value="50">50（先测试）</option></select></div><div><label for="delay">请求间隔</label><select id="delay"><option value="2000">2 秒（默认）</option><option value="3000">3 秒</option><option value="5000">5 秒</option></select></div></div>
 <label><input id="boundary" type="checkbox" checked> 获取保护范围登记信息（boundary=true）</label>
 <label><input id="allowShortEnd" type="checkbox"> 末页不足设定条数且下一页404时，允许标记为疑似结束并继续（须事后核验）</label>
 <label><input id="allowFullEnd" type="checkbox"> 满页后下一页404：暂跳过该府并继续（可能仍有漏页，须人工核验）</label>
+<label><input id="skipTests" type="checkbox"> 跳过单页测试及两页试采，直接开始／续传（已确认密钥有效时推荐）</label>
 <div class="buttons"><button id="test">单页测试</button><button id="pilot" class="alt" disabled>两页试采</button><button id="start" disabled>开始 / 续传</button><button id="pause" class="alt" disabled>暂停</button></div>
-<p class="fineprint">全国下载先以曼谷试采两页。暂停将在当前请求完成后生效；刷新后重新输入密钥和验证，已保存数据页可续传。仅在服务允许的频率与范围内使用。</p>
+<p class="fineprint">可选择先测试，或直接从当前范围的已保存断点续传。暂停将在当前请求完成后生效；刷新后重新输入密钥即可按所选模式继续。仅在服务允许的频率与范围内使用。</p>
 </section>
 <section class="panel"><h2>下载进度</h2>
 <div id="status" class="status" role="status" aria-live="polite">正在读取浏览器本地断点…</div>
@@ -127,7 +130,9 @@ let db=null,pages=[],busy=false,pauseRequested=false,tested="",piloted="",lastRe
 const $=id=>document.getElementById(id);
 const config=()=>({size:Number($("size").value),boundary:$("boundary").checked});
 const tag=c=>"p"+c.size+"_b"+Number(c.boundary);
-const scopeCodes=()=> $("scope").value==="all"?PROVINCES:[$("scope").value];
+function scopeCodes(){const code=$("scope").value;if(code==="all")return PROVINCES;const i=PROVINCES.indexOf(code);return i<0?[]:$("fromSelected").checked?PROVINCES.slice(i):[code]}
+const scopeName=()=> $("scope").value==="all"?"all":$("fromSelected").checked?"from_"+$("scope").value+"_to_"+PROVINCES.at(-1):$("scope").value;
+const canStart=()=> $("skipTests").checked||piloted===testId();
 const pilotCode=()=>scopeCodes()[0];
 const testId=()=>tag(config())+"_"+pilotCode();
 function openDB(){return new Promise((resolve,reject)=>{let q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{q.result.createObjectStore("pages",{keyPath:"key"}).createIndex("dataset","dataset")};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(Error("IndexedDB 不可用，无法可靠保存断点。"))})}
@@ -135,9 +140,11 @@ function readPages(c){return new Promise((resolve,reject)=>{let tx=db.transactio
 function storePage(p){return new Promise((resolve,reject)=>{let tx=db.transaction("pages","readwrite");tx.objectStore("pages").add(p);tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(Error("断点保存失败或页面已保存；请暂停后刷新核查。"))})}
 function status(s,kind=""){ $("status").textContent=s;$("status").className="status"+(kind?" "+kind:"") }
 function log(s){const el=$("log");el.textContent=(new Date().toLocaleTimeString()+"  "+s+"\n"+el.textContent).slice(0,6500)}
-function controls(){const off=loading||busy||!db||location.origin!==originExpected;["scope","token","size","delay","boundary","allowShortEnd","allowFullEnd"].forEach(id=>$(id).disabled=busy||loading);$("test").disabled=off;$("pilot").disabled=off||tested!==testId();$("start").disabled=off||piloted!==testId();$("pause").disabled=!busy||pauseRequested;["raw","csv","geo","report"].forEach(id=>$(id).disabled=busy||loading||pages.length===0)}
+function controls(){const off=loading||busy||!db||location.origin!==originExpected;["scope","token","size","delay","boundary","allowShortEnd","allowFullEnd","skipTests","fromSelected"].forEach(id=>$(id).disabled=busy||loading);$("fromSelected").disabled=busy||loading||$("scope").value==="all";$("test").disabled=off;$("pilot").disabled=off||tested!==testId();$("start").disabled=off||!canStart()||scopeCodes().length===0;$("pause").disabled=!busy||pauseRequested;["raw","csv","geo","report"].forEach(id=>$(id).disabled=busy||loading||pages.length===0)}
 function render(){
  const selected=scopeCodes();let done=0;
+ const first=provinceData.find(x=>String(x[0])===selected[0]),last=provinceData.find(x=>String(x[0])===selected.at(-1));
+ $("scopeHint").textContent=first&&last?("当前范围："+first[0]+" · "+first[1]+(selected.length>1?" → "+last[0]+" · "+last[1]:"")+"（"+selected.length+"府）"):"请选择有效范围。";
  $("provinceRows").replaceChildren();
  for(const code of selected){const st=provinceState(pages,code);if(st.done)done++;
   const tr=document.createElement("tr"),name=provinceData.find(x=>String(x[0])===code)[1];
@@ -150,7 +157,7 @@ function render(){
 }
 async function load(){
  if(busy)return;const e=++epoch;loading=true;controls();
- try{const c=config();const loaded=await readPages(c);if(e!==epoch)return;pages=loaded;loading=false;render();status("已读取当前参数组合。请先单页测试。")}
+ try{const c=config();const loaded=await readPages(c);if(e!==epoch)return;pages=loaded;loading=false;render();status("已读取当前参数组合。可先测试，或勾选直接开始／续传。")}
  catch(err){if(e!==epoch)return;loading=false;status("本地缓存读取失败，无法继续。","error");db=null;controls()}
 }
 function keyInput(){const k=$("token").value.trim();if(!k||/[^!-~]/.test(k))throw Error("请输入有效的 Token Key（仅复制密钥，不含空格）。");return k}
@@ -208,7 +215,7 @@ async function testMode(key,c,mode){
  }
  if(pauseRequested)return;
  if(checked>=1)tested=testId();
- if(mode==="pilot"){if(checked!==2&&scopeCodes().length>1)throw Error("曼谷首批数据为空，无法验证全国分页；请先核查接口。");if(checked===2||live[0]?.length===0)piloted=testId();}
+ if(mode==="pilot"){if(checked!==2&&scopeCodes().length>1)throw Error("所选起始府首批数据为空，无法验证后续分页；请先核查接口。");if(checked===2||live[0]?.length===0)piloted=testId();}
  if(!pauseRequested)status(mode==="test"?"单页测试通过。请继续两页试采。":"两页试采通过，可开始或续传所选范围。");
 }
 async function bulkMode(key,c){
@@ -239,9 +246,9 @@ async function operate(mode){
  if(busy||loading||!db||location.origin!==originExpected)return;
  let key;try{key=keyInput()}catch(e){status(e.message,"error");return}
  if(mode==="pilot"&&tested!==testId())return;
- if(mode==="bulk"&&piloted!==testId())return;
+ if(mode==="bulk"&&!canStart())return;
  const c=config();busy=true;pauseRequested=false;controls();
- const work=async()=>{pages=await readPages(c);render();if(mode==="bulk")await bulkMode(key,c);else await testMode(key,c,mode)};
+ const work=async()=>{pages=await readPages(c);render();if(mode==="bulk"){if($("skipTests").checked)log("已选择跳过试采；从所选范围的现有断点直接请求。");await bulkMode(key,c);}else await testMode(key,c,mode)};
  try{
   if(navigator.locks)await navigator.locks.request("finearts-download",{ifAvailable:true},async lock=>{ if(!lock)throw Error("已有其他标签页执行下载，请关闭或暂停它。");await work()});
   else throw Error("当前浏览器缺少多标签下载锁；请使用新版 Chrome 或 Edge。");
@@ -251,7 +258,7 @@ async function operate(mode){
 }
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function exportData(mode){
- if(busy)return;const c=config(),scope=scopeCodes(),selected=sortedPages(pages.filter(p=>scope.includes(p.prov))),q=summarize(selected),stem="finearts_"+($("scope").value)+"_"+tag(c);
+ if(busy)return;const c=config(),scope=scopeCodes(),selected=sortedPages(pages.filter(p=>scope.includes(p.prov))),q=summarize(selected),stem="finearts_"+scopeName()+"_"+tag(c);
  if(!selected.length){status("当前范围没有可导出数据。","warn");return}
  const provinces=scope.map(prov=>{const s=provinceState(selected,prov);return {provCode:prov,pages:s.count,rawRecords:s.rows,observedEmptyPage:s.endReason==="empty_page",endReason:s.endReason,nextPage:s.next,provisional404Page:s.endReason?.startsWith("404_")?s.next-1:null}});
  const report={source:BASE,generatedAt:new Date().toISOString(),config:c,scope,provinces,rawRows:q.raw,deduplicatedRecords:q.records.length,duplicateOccurrences:q.duplicates,missingId:q.missingId,missingHistory:q.missingHistory,missingOrOutOfThailandCoordinates:q.missingCoords,validGeoJSONPoints:q.records.length-q.missingCoords,observedAllEndPages:provinces.every(x=>x.observedEmptyPage),provisional404Provinces:provinces.filter(x=>x.endReason?.startsWith("404_")).map(x=>x.provCode),fullPage404Provinces:provinces.filter(x=>x.endReason==="404_after_full").map(x=>x.provCode),note:"HTTP 404 after a short or full data page is provisional, not proof of completeness. Full-page 404 provinces were skipped with possible missing records. Observed end pages are not independent verification of national totals. Site IDs are deduplicated, first occurrence retained. GeoJSON uses source WGS84 coordinates only."};
@@ -261,9 +268,10 @@ function exportData(mode){
  if(mode==="report")download(stem+"_report.json",JSON.stringify(report,null,2),"application/json;charset=utf-8");
 }
 async function init(){
- $("scope").add(new Option("全国77府（先测试曼谷）","all"));for(const [code,name] of provinceData)$("scope").add(new Option(code+" · "+name,String(code)));
+ $("scope").add(new Option("全国77府","all"));for(const [code,name] of provinceData)$("scope").add(new Option(code+" · "+name,String(code)));
  $("scope").value="all";
- for(const id of ["scope","size","boundary"])$(id).addEventListener("change",()=>{tested="";piloted="";load()});
+ for(const id of ["scope","size","boundary","fromSelected"])$(id).addEventListener("change",()=>{tested="";piloted="";load()});
+ $("skipTests").addEventListener("change",()=>{controls();if(!busy&&!loading&&db)status($("skipTests").checked?"已启用直接开始／续传；密钥仍须通过API认证。":"已恢复试采模式。")});
  $("test").onclick=()=>operate("test");$("pilot").onclick=()=>operate("pilot");$("start").onclick=()=>operate("bulk");$("pause").onclick=()=>{pauseRequested=true;status("正在暂停，等待当前请求完成…","warn");controls()};
  for(const id of ["raw","csv","geo","report"])$(id).onclick=()=>exportData(id);
  if(location.origin!==originExpected){loading=false;status("仅允许在已登记的科研网站真实 HTTPS 域名中运行。","error");controls();return}
