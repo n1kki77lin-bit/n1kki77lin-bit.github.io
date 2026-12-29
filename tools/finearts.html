@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.finearts.go.th; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>泰国遗址数据下载 | Heritage &amp; Landscape</title>
+<style>
+:root{--ink:#263b35;--green:#1c493f;--paper:#f7f7f1;--line:#d9dfd6;--muted:#65746c;--bad:#a63625;--warn:#805a21}*{box-sizing:border-box}body{margin:0;font:15px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}a{color:inherit}header{max-width:1160px;margin:auto;padding:20px 28px;display:flex;justify-content:space-between;gap:16px;align-items:center}header a{text-decoration:none;font-size:13px;letter-spacing:.06em;font-weight:700}main{max-width:1160px;margin:auto;padding:0 28px 56px}.hero{background:var(--green);padding:34px 38px;color:white;border-radius:4px}.hero h1{font-size:clamp(27px,4vw,40px);font-weight:500;line-height:1.25;margin:0 0 12px}.hero p{margin:0;color:#dae6dc;max-width:800px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:20px}.panel{background:#fff;border:1px solid var(--line);border-radius:5px;padding:24px}.wide{grid-column:1/-1}h2{font-size:20px;font-weight:650;margin:0 0 16px}h3{font-size:15px;margin:12px 0}label{display:block;font-weight:650;margin:10px 0 5px}input,select,button{font:inherit}input[type=password],select{width:100%;padding:10px 12px;border:1px solid #b8c8bf;border-radius:4px;color:var(--ink);background:white}input[type=checkbox]{accent-color:var(--green)}.hint,small{color:var(--muted);font-size:13px}.buttons{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0 0}button{cursor:pointer;border:1px solid var(--green);background:var(--green);color:#fff;padding:9px 14px;border-radius:4px;font-weight:650}button.alt{background:#fff;color:var(--green)}button:disabled{opacity:.45;cursor:not-allowed}.status{padding:12px 14px;border:1px solid var(--line);background:#eff4ee;margin:8px 0 14px;border-radius:4px;overflow-wrap:anywhere}.status.error{background:#fff0ed;border-color:#d99e94;color:var(--bad)}.status.warn{background:#fff5dd;border-color:#d8c18d;color:var(--warn)}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0}.stat{border:1px solid var(--line);padding:12px;border-radius:4px}.stat b{font-size:26px;display:block;font-weight:550;line-height:1.3}.stat span{font-size:12px;color:var(--muted)}progress{height:12px;width:100%;accent-color:var(--green)}.tablewrap{max-height:340px;overflow:auto;border:1px solid var(--line);margin-top:12px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--line)}th{background:#eff3ed;position:sticky;top:0}td:nth-child(n+3){font-variant-numeric:tabular-nums}.checks{display:grid;grid-template-columns:1fr 1fr;gap:12px}.log{background:#f1f4ef;padding:12px;border-radius:4px;font-size:13px;max-height:150px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.fineprint{margin-top:14px;color:var(--muted);font-size:13px}.danger{color:var(--bad);border-color:var(--bad)}@media(max-width:740px){header{padding:16px 16px}main{padding:0 16px 36px}.hero{padding:26px 22px}.layout,.checks{grid-template-columns:1fr}.panel{padding:19px}.stats{grid-template-columns:repeat(2,1fr)}.wide{grid-column:1}.tablewrap{max-height:280px}}
+</style>
+</head>
+<body>
+<header><a href="/">HERITAGE &amp; LANDSCAPE</a><a href="/">返回科研首页</a></header>
+<main>
+<section class="hero"><h1>泰国遗址数据下载工具</h1><p>Fine Arts Department · Ancient Monuments and Sites<br>从官方授权 API 获取遗址数据，保留原始泰文、经纬度、UTM 坐标、历史描述和保护登记信息。</p></section>
+<div class="layout">
+<section class="panel"><h2>连接与下载设置</h2>
+<label for="token">API Token Key</label>
+<input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴你在艺术厅后台生成的密钥">
+<small>密钥仅在当前页面内存中使用。不会写入 GitHub、浏览器存储或导出文件。不要分享请求头截图。</small>
+<label for="scope">下载范围</label><select id="scope"></select>
+<div class="checks"><div><label for="size">每页记录数</label><select id="size"><option value="10">10（官方默认）</option><option value="25">25（先测试）</option><option value="50">50（先测试）</option></select></div><div><label for="delay">请求间隔</label><select id="delay"><option value="2000">2 秒（默认）</option><option value="3000">3 秒</option><option value="5000">5 秒</option></select></div></div>
+<label><input id="boundary" type="checkbox" checked> 获取保护范围登记信息（boundary=true）</label>
+<div class="buttons"><button id="test">单页测试</button><button id="pilot" class="alt" disabled>两页试采</button><button id="start" disabled>开始 / 续传</button><button id="pause" class="alt" disabled>暂停</button></div>
+<p class="fineprint">全国下载先以曼谷试采两页。暂停将在当前请求完成后生效；刷新后重新输入密钥和验证，已保存数据页可续传。仅在服务允许的频率与范围内使用。</p>
+</section>
+<section class="panel"><h2>下载进度</h2>
+<div id="status" class="status" role="status" aria-live="polite">正在读取浏览器本地断点…</div>
+<div class="stats"><div class="stat"><b id="done">0/77</b><span>已遇到空页的省份</span></div><div class="stat"><b id="rows">0</b><span>原始记录数</span></div><div class="stat"><b id="unique">0</b><span>去重后记录数</span></div><div class="stat"><b id="pages">0</b><span>已保存数据页</span></div><div class="stat"><b id="coords">0</b><span>有效经纬度点位</span></div><div class="stat"><b id="issues">0</b><span>重复ID出现次数</span></div></div>
+<progress id="progress" max="77" value="0" aria-label="省份进度"></progress>
+<small>空页仅表示服务器返回的分页结束；不等于已确认实际全国总量。</small>
+<h3>运行日志</h3><div id="log" class="log" aria-live="polite">待开始。</div>
+</section>
+<section class="panel wide"><h2>数据导出与质量检查</h2><div class="buttons"><button id="raw" class="alt" disabled>原始 JSON</button><button id="csv" class="alt" disabled>遗址 CSV</button><button id="geo" class="alt" disabled>点位 GeoJSON</button><button id="report" class="alt" disabled>完整性报告 JSON</button></div>
+<p class="hint" id="quality">尚无数据。每页原始响应保存在当前浏览器 IndexedDB，不发送给 GitHub。可导出部分结果，关闭页面之前建议备份。</p>
+<p class="hint">GeoJSON仅使用有效原始经纬度，坐标顺序为经度、纬度（WGS84），不将保护范围面积当作多边形；UTM 原值保留在 CSV 和属性中。坐标精度及历史年代均需另行核验。Excel 导入 ID 列请设置为文本以保留前导零。</p>
+<div class="tablewrap"><table><thead><tr><th>府代码</th><th>行政区（English）</th><th>保存页</th><th>原始行</th><th>状态</th></tr></thead><tbody id="provinceRows"></tbody></table></div>
+<p class="fineprint">当前参数组合的缓存可跨刷新恢复；切换每页数量或边界设置会读取另一套缓存。其他浏览器或清理站点数据后不可恢复。记录和报告均为本地文件，请遵守官方许可，勿公开受限考古位置。</p>
+</section>
+</div>
+<p class="fineprint">数据来源：<a href="https://api.finearts.go.th/" target="_blank" rel="noreferrer">Fine Arts Web Service APIs</a> · <a href="https://api.finearts.go.th/refdoc/apiwebservices/sv001/api_archeology_params.pdf" target="_blank" rel="noreferrer">官方参数说明</a></p>
+</main>
+<script>
+"use strict";
+const BASE="https://api.finearts.go.th/data/api/archeology/search";
+const originExpected="https://n1kki77lin-bit.github.io";
+const provinceData=[
+[10,"Bangkok"],[11,"Samut Prakan"],[12,"Nonthaburi"],[13,"Pathum Thani"],[14,"Ayutthaya"],[15,"Ang Thong"],[16,"Lopburi"],[17,"Sing Buri"],[18,"Chai Nat"],[19,"Saraburi"],[20,"Chon Buri"],[21,"Rayong"],[22,"Chanthaburi"],[23,"Trat"],[24,"Chachoengsao"],[25,"Prachin Buri"],[26,"Nakhon Nayok"],[27,"Sa Kaeo"],
+[30,"Nakhon Ratchasima"],[31,"Buri Ram"],[32,"Surin"],[33,"Si Sa Ket"],[34,"Ubon Ratchathani"],[35,"Yasothon"],[36,"Chaiyaphum"],[37,"Amnat Charoen"],[38,"Bueng Kan"],[39,"Nong Bua Lamphu"],[40,"Khon Kaen"],[41,"Udon Thani"],[42,"Loei"],[43,"Nong Khai"],[44,"Maha Sarakham"],[45,"Roi Et"],[46,"Kalasin"],[47,"Sakon Nakhon"],[48,"Nakhon Phanom"],[49,"Mukdahan"],
+[50,"Chiang Mai"],[51,"Lamphun"],[52,"Lampang"],[53,"Uttaradit"],[54,"Phrae"],[55,"Nan"],[56,"Phayao"],[57,"Chiang Rai"],[58,"Mae Hong Son"],[60,"Nakhon Sawan"],[61,"Uthai Thani"],[62,"Kamphaeng Phet"],[63,"Tak"],[64,"Sukhothai"],[65,"Phitsanulok"],[66,"Phichit"],[67,"Phetchabun"],[70,"Ratchaburi"],[71,"Kanchanaburi"],[72,"Suphan Buri"],[73,"Nakhon Pathom"],[74,"Samut Sakhon"],[75,"Samut Songkhram"],[76,"Phetchaburi"],[77,"Prachuap Khiri Khan"],[80,"Nakhon Si Thammarat"],[81,"Krabi"],[82,"Phang Nga"],[83,"Phuket"],[84,"Surat Thani"],[85,"Ranong"],[86,"Chumphon"],[90,"Songkhla"],[91,"Satun"],[92,"Trang"],[93,"Phatthalung"],[94,"Pattani"],[95,"Yala"],[96,"Narathiwat"]];
+const PROVINCES=provinceData.map(([code])=>String(code));
+const siteLike=x=>x && typeof x==="object" && !Array.isArray(x) && "id" in x && "name" in x && ["province","amphoe","tambon","registration","latlong","latitude","longitude"].some(k=>k in x);
+function extractSites(x){
+  const found=[];
+  function scan(v){
+    if(siteLike(v)){found.push([v]);return}
+    if(Array.isArray(v)){
+      if(v.length && v.every(siteLike)){found.push(v);return}
+      if(v.some(siteLike))throw Error("记录数组包含异构对象，已停止，避免漏数。");
+      v.forEach(scan);
+    }else if(v && typeof v==="object")Object.values(v).forEach(scan);
+  }
+  scan(x);
+  if(found.length===1)return found[0];
+  if(found.length>1)throw Error("无法唯一识别遗址结果列表，已停止。");
+  function empty(v){
+    if(Array.isArray(v))return v.length===0;
+    if(v && typeof v==="object")return Object.entries(v).some(([k,z])=>/^(data|result|results|items|records|rows|archeology|archeologies|sites|content|list)$/i.test(k)&&empty(z));
+    return false;
+  }
+  if(empty(x))return [];
+  throw Error("未识别的 JSON 返回结构；请核对官方实际响应。");
+}
+const uid=r=>r.id===null||r.id===undefined||String(r.id).trim()===""?null:String(r.id);
+function num(v){if(v===null||v===undefined||typeof v==="boolean"||String(v).trim()==="")return null;const n=Number(v);return Number.isFinite(n)?n:null}
+function xy(r){const lat=num(r.latlong?.latitude??r.latitude),lon=num(r.latlong?.longitude??r.longitude);return lat!==null&&lon!==null&&lat>=5&&lat<=21&&lon>=97&&lon<=106?[lon,lat]:null}
+function flatten(r,p){
+ const a=r.registration||{},z47=r.wgs1984_47||{},z48=r.wgs1984_48||{};
+ return {id:uid(r)??"",name:r.name??"",provCode_query:p.prov,province:r.province??"",amphoe:r.amphoe??"",tambon:r.tambon??"",moo:r.moo??"",ban:r.ban??"",latitude:r.latlong?.latitude??r.latitude??"",longitude:r.latlong?.longitude??r.longitude??"",utm47_east:z47.east??"",utm47_north:z47.north??"",utm48_east:z48.east??"",utm48_north:z48.north??"",heritage:r.heritage??"",registration_status:a.status??"",history:a.history??"",culture:a.culture??"",present:a.present??"",royalNotice_json:JSON.stringify(r.royalNotice??r.royalnotice??null),boundary_json:JSON.stringify(r.boundary??null),source_page:p.page};
+}
+const FIELDS=Object.keys(flatten({},{}));
+function csvCell(v){let s=v===null||v===undefined?"":typeof v==="object"?JSON.stringify(v):String(v);if(/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'}
+function sortedPages(pages){return [...pages].sort((a,b)=>Number(a.prov)-Number(b.prov)||a.page-b.page)}
+function summarize(pages){
+ let raw=0,missingId=0,missingHistory=0,missingCoords=0,duplicates=[];const seen=new Map(),records=[];
+ for(const p of sortedPages(pages)){
+  for(const r of extractSites(JSON.parse(p.body))){
+   raw++;const id=uid(r);
+   if(id!==null&&seen.has(id)){duplicates.push({id,province:p.prov,page:p.page,first:seen.get(id)});continue}
+   if(id!==null)seen.set(id,{province:p.prov,page:p.page});else missingId++;
+   if(!String(r.registration?.history??"").trim())missingHistory++;
+   if(!xy(r))missingCoords++;
+   records.push({r,p});
+  }
+ }
+ return {raw,records,duplicates,missingId,missingHistory,missingCoords};
+}
+function provinceState(pages,prov){
+ const pp=sortedPages(pages.filter(p=>p.prov===prov));let next=1,rows=0,done=false;
+ const ids=new Set(),signatures=new Set();
+ for(const p of pp){
+  if(p.page!==next||done)throw Error("缓存页序异常，停止以免跳页。");
+  const batch=extractSites(JSON.parse(p.body));
+  if(!batch.length){done=true;next++;continue}
+  const sig=JSON.stringify(batch);const pids=batch.map(uid).filter(x=>x!==null);
+  if(signatures.has(sig)||(pids.length===batch.length&&pids.every(id=>ids.has(id))))throw Error("发现重复分页，停止以免误判完成。");
+  signatures.add(sig);pids.forEach(id=>ids.add(id));rows+=batch.length;next++;
+ }
+ return {next,rows,done,count:pp.length,ids,signatures};
+}
+function validatePage(pages,prov,page,batch){
+ const st=provinceState(pages,prov);
+ if(st.done||page!==st.next)throw Error("页码不连续；已停止。");
+ if(batch.length){
+  const sig=JSON.stringify(batch),ids=batch.map(uid).filter(x=>x!==null);
+  if(st.signatures.has(sig)||(ids.length===batch.length&&ids.every(id=>st.ids.has(id))))throw Error("服务器重复返回上一批遗址。分页未继续，已暂停并保留已有数据。");
+ }
+}
+const DB="finearts_research_v1";
+let db=null,pages=[],busy=false,pauseRequested=false,tested="",piloted="",lastRequest=0,loading=true,epoch=0;
+const $=id=>document.getElementById(id);
+const config=()=>({size:Number($("size").value),boundary:$("boundary").checked});
+const tag=c=>"p"+c.size+"_b"+Number(c.boundary);
+const scopeCodes=()=> $("scope").value==="all"?PROVINCES:[$("scope").value];
+const pilotCode=()=>scopeCodes()[0];
+const testId=()=>tag(config())+"_"+pilotCode();
+function openDB(){return new Promise((resolve,reject)=>{let q=indexedDB.open(DB,1);q.onupgradeneeded=()=>{q.result.createObjectStore("pages",{keyPath:"key"}).createIndex("dataset","dataset")};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(Error("IndexedDB 不可用，无法可靠保存断点。"))})}
+function readPages(c){return new Promise((resolve,reject)=>{let tx=db.transaction("pages","readonly"),q=tx.objectStore("pages").index("dataset").getAll(tag(c));q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(Error("读取断点失败。"))})}
+function storePage(p){return new Promise((resolve,reject)=>{let tx=db.transaction("pages","readwrite");tx.objectStore("pages").add(p);tx.oncomplete=()=>resolve();tx.onabort=tx.onerror=()=>reject(Error("断点保存失败或页面已保存；请暂停后刷新核查。"))})}
+function status(s,kind=""){ $("status").textContent=s;$("status").className="status"+(kind?" "+kind:"") }
+function log(s){const el=$("log");el.textContent=(new Date().toLocaleTimeString()+"  "+s+"\n"+el.textContent).slice(0,6500)}
+function controls(){const off=loading||busy||!db||location.origin!==originExpected;["scope","token","size","delay","boundary"].forEach(id=>$(id).disabled=busy||loading);$("test").disabled=off;$("pilot").disabled=off||tested!==testId();$("start").disabled=off||piloted!==testId();$("pause").disabled=!busy||pauseRequested;["raw","csv","geo","report"].forEach(id=>$(id).disabled=busy||loading||pages.length===0)}
+function render(){
+ const selected=scopeCodes();let done=0;
+ $("provinceRows").replaceChildren();
+ for(const code of selected){const st=provinceState(pages,code);if(st.done)done++;
+  const tr=document.createElement("tr"),name=provinceData.find(x=>String(x[0])===code)[1];
+  for(const v of [code,name,st.count,st.rows,st.done?"已遇空页":st.count?"部分已保存":"待开始"]){const td=document.createElement("td");td.textContent=String(v);tr.append(td)}$("provinceRows").append(tr)
+ }
+ const selPages=pages.filter(p=>selected.includes(p.prov)),selQ=summarize(selPages);
+ $("done").textContent=done+"/"+selected.length;$("rows").textContent=selQ.raw;$("unique").textContent=selQ.records.length;$("pages").textContent=selPages.length;$("coords").textContent=selQ.records.length-selQ.missingCoords;$("issues").textContent=selQ.duplicates.length;$("progress").max=selected.length;$("progress").value=done;
+ $("quality").textContent="当前选择范围：去重后 "+selQ.records.length+" 条；缺少ID "+selQ.missingId+" 条，缺少历史描述 "+selQ.missingHistory+" 条，无效/缺失经纬度 "+selQ.missingCoords+" 条。导出仅包含当前选择范围。";
+ controls();
+}
+async function load(){
+ if(busy)return;const e=++epoch;loading=true;controls();
+ try{const c=config();const loaded=await readPages(c);if(e!==epoch)return;pages=loaded;loading=false;render();status("已读取当前参数组合。请先单页测试。")}
+ catch(err){if(e!==epoch)return;loading=false;status("本地缓存读取失败，无法继续。","error");db=null;controls()}
+}
+function keyInput(){const k=$("token").value.trim();if(!k||/[^!-~]/.test(k))throw Error("请输入有效的 Token Key（仅复制密钥，不含空格）。");return k}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchPage(key,prov,page,c){
+ const delay=Number($("delay").value),remaining=lastRequest+delay-Date.now();
+ if(remaining>0)await wait(remaining);
+ if(pauseRequested)return null;
+ const url=BASE+"?"+new URLSearchParams({provCode:prov,numberOfResult:String(c.size),pageNumber:String(page),boundary:String(c.boundary)});
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),45000);
+ let code,body;
+ try{
+  lastRequest=Date.now();
+  const resp=await fetch(url,{method:"GET",headers:{"x-api-key":key},credentials:"omit",redirect:"error",cache:"no-store",signal:controller.signal});
+  code=resp.status;
+  if(!resp.ok){
+   if(code===401)throw Error("HTTP 401：密钥或注册域名未通过认证。");
+   if(code===403)throw Error("HTTP 403：访问未获授权，请检查API权限。");
+   if(code===429)throw Error("HTTP 429：限流。停止请求，请遵守服务要求后再续传。");
+   throw Error("HTTP "+code+"：请求失败，已停止。");
+  }
+  body=await resp.text();
+ }catch(err){if(err.name==="AbortError")throw Error("请求超时，已停止并保留断点。");if(err instanceof TypeError)throw Error("网络或跨域请求失败，未确认认证；已停止。");throw err}
+ finally{clearTimeout(timer)}
+ if(body.includes(key))throw Error("响应中疑似包含密钥，未保存。");
+ let data;try{data=JSON.parse(body)}catch{throw Error("HTTP "+code+" 不是可解析的 JSON。")}
+ const apiCode=Number(data?.statusCode);if(apiCode>=400)throw Error("API statusCode "+apiCode+"：已停止。");
+ let batch;
+ try{batch=extractSites(data)}catch{throw Error("返回 JSON 结构与样例不一致。已停止，不将未知结构误判为无数据。")}
+ log("HTTP "+code+" · "+prov+" 页 "+page+" · "+batch.length+" 条");
+ return {key:tag(c)+":"+prov+":"+page,dataset:tag(c),prov,page,body,at:new Date().toISOString(),url,count:batch.length,batch};
+}
+async function saveFetched(p){
+ const {batch,...stored}=p;
+ validatePage(pages,p.prov,p.page,batch);
+ await storePage(stored);pages.push(stored);render();
+}
+async function testMode(key,c,mode){
+ const prov=pilotCode(),n=mode==="test"?1:2;
+ let checked=0,live=[];
+ for(let page=1;page<=n;page++){
+  if(pauseRequested)break;
+  const p=await fetchPage(key,prov,page,c);if(!p)break;
+  // Never replace an existing checkpoint with a changed server response.
+  const old=pages.find(x=>x.prov===prov&&x.page===page);
+  if(old&&JSON.stringify(extractSites(JSON.parse(old.body)))!==JSON.stringify(p.batch))throw Error("服务端数据与已有断点不一致，请先导出旧数据并更换参数组合核查。");
+  if(!old)await saveFetched(p);
+  if(page===2&&p.batch.length&&live[0].length){
+   const firstIds=new Set(live[0].map(uid).filter(x=>x!==null)),secondIds=p.batch.map(uid).filter(x=>x!==null);
+   if(JSON.stringify(live[0])===JSON.stringify(p.batch)||(secondIds.length===p.batch.length&&secondIds.every(id=>firstIds.has(id))))throw Error("第二页未推进，不能开始全国下载。");
+  }
+  live.push(p.batch);checked++;
+  if(!p.batch.length)break;
+ }
+ if(pauseRequested)return;
+ if(checked>=1)tested=testId();
+ if(mode==="pilot"){if(checked!==2&&scopeCodes().length>1)throw Error("曼谷首批数据为空，无法验证全国分页；请先核查接口。");if(checked===2||live[0]?.length===0)piloted=testId();}
+ if(!pauseRequested)status(mode==="test"?"单页测试通过。请继续两页试采。":"两页试采通过，可开始或续传所选范围。");
+}
+async function bulkMode(key,c){
+ for(const prov of scopeCodes()){
+  if(pauseRequested)break;
+  let st=provinceState(pages,prov);
+  if(st.done)continue;
+  while(!st.done&&!pauseRequested){
+   if(st.next>10000)throw Error("已到每府页数安全上限。");
+   status("正在请求府 "+prov+" · 第 "+st.next+" 页");
+   const p=await fetchPage(key,prov,st.next,c);if(!p)break;
+   await saveFetched(p);st=provinceState(pages,prov);
+  }
+ }
+ if(!pauseRequested)status("所选范围均已遇到空页。请导出数据和完整性报告，核对总量。");
+}
+async function operate(mode){
+ if(busy||loading||!db||location.origin!==originExpected)return;
+ let key;try{key=keyInput()}catch(e){status(e.message,"error");return}
+ if(mode==="pilot"&&tested!==testId())return;
+ if(mode==="bulk"&&piloted!==testId())return;
+ const c=config();busy=true;pauseRequested=false;controls();
+ const work=async()=>{pages=await readPages(c);render();if(mode==="bulk")await bulkMode(key,c);else await testMode(key,c,mode)};
+ try{
+  if(navigator.locks)await navigator.locks.request("finearts-download",{ifAvailable:true},async lock=>{ if(!lock)throw Error("已有其他标签页执行下载，请关闭或暂停它。");await work()});
+  else throw Error("当前浏览器缺少多标签下载锁；请使用新版 Chrome 或 Edge。");
+  if(pauseRequested)status("已暂停。已完成数据页已保存。","warn");
+ }catch(e){status(e.message.replaceAll(key,"[REDACTED]"),"error");log("已停止；当前页若未保存，续传会重新请求。");if(mode!=="bulk"){tested="";piloted=""}}
+ finally{key="";busy=false;pauseRequested=false;render()}
+}
+function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+function exportData(mode){
+ if(busy)return;const c=config(),scope=scopeCodes(),selected=sortedPages(pages.filter(p=>scope.includes(p.prov))),q=summarize(selected),stem="finearts_"+($("scope").value)+"_"+tag(c);
+ if(!selected.length){status("当前范围没有可导出数据。","warn");return}
+ const provinces=scope.map(prov=>{const s=provinceState(selected,prov);return {provCode:prov,pages:s.count,rawRecords:s.rows,observedEmptyPage:s.done,nextPage:s.next}});
+ const report={source:BASE,generatedAt:new Date().toISOString(),config:c,scope,provinces,rawRows:q.raw,deduplicatedRecords:q.records.length,duplicateOccurrences:q.duplicates,missingId:q.missingId,missingHistory:q.missingHistory,missingOrOutOfThailandCoordinates:q.missingCoords,validGeoJSONPoints:q.records.length-q.missingCoords,observedAllEndPages:provinces.every(x=>x.observedEmptyPage),note:"Observed end pages are not independent verification of national totals. Site IDs are deduplicated, first occurrence retained. GeoJSON uses source WGS84 coordinates only."};
+ if(mode==="raw"){download(stem+"_raw.json",JSON.stringify({source:BASE,config:c,scope,pages:selected.map(({prov,page,at,url,body,count})=>({provCode:prov,pageNumber:page,retrievedAt:at,url,count,response:JSON.parse(body)}))},null,2),"application/json;charset=utf-8")}
+ if(mode==="csv"){const lines=[FIELDS.map(csvCell).join(",")];for(const {r,p} of q.records){const row=flatten(r,p);lines.push(FIELDS.map(k=>csvCell(row[k])).join(","))}download(stem+"_sites.csv","\uFEFF"+lines.join("\r\n"),"text/csv;charset=utf-8")}
+ if(mode==="geo"){const features=q.records.filter(({r})=>xy(r)).map(({r,p})=>({type:"Feature",geometry:{type:"Point",coordinates:xy(r)},properties:flatten(r,p)}));download(stem+"_points.geojson",JSON.stringify({type:"FeatureCollection",features},null,2),"application/geo+json")}
+ if(mode==="report")download(stem+"_report.json",JSON.stringify(report,null,2),"application/json;charset=utf-8");
+}
+async function init(){
+ $("scope").add(new Option("全国77府（先测试曼谷）","all"));for(const [code,name] of provinceData)$("scope").add(new Option(code+" · "+name,String(code)));
+ $("scope").value="all";
+ for(const id of ["scope","size","boundary"])$(id).addEventListener("change",()=>{tested="";piloted="";load()});
+ $("test").onclick=()=>operate("test");$("pilot").onclick=()=>operate("pilot");$("start").onclick=()=>operate("bulk");$("pause").onclick=()=>{pauseRequested=true;status("正在暂停，等待当前请求完成…","warn");controls()};
+ for(const id of ["raw","csv","geo","report"])$(id).onclick=()=>exportData(id);
+ if(location.origin!==originExpected){loading=false;status("仅允许在已登记的科研网站真实 HTTPS 域名中运行。","error");controls();return}
+ try{db=await openDB();await load()}catch{loading=false;status("本地存储不可用，请使用普通浏览器窗口。","error");controls()}
+}
+if(typeof document!=="undefined")init();
+</script>
+</body></html>
